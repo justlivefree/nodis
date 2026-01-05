@@ -2,9 +2,11 @@
 
 namespace App\Utils;
 
+use App\Models\Content;
 use App\Models\Creator;
 use App\Models\Enums\ContentType;
-use stdClass;
+use App\Services\FileDownloadService;
+use GuzzleHttp\Exception\GuzzleException;
 
 class Mapper
 {
@@ -75,5 +77,46 @@ class Mapper
             }
         }
         return $result;
+    }
+
+    /**
+     * @throws GuzzleException
+     */
+    public static function getContent(array $contentData, Creator $creator): Content
+    {
+        $downloadService = new FileDownloadService();
+        $extractedData = self::extractContentData($contentData);
+        $extractedData['creator_id'] = $creator->id;
+        $media = &$extractedData['media'];
+        $mediaType = $extractedData['type'];
+        $thumbnail_img_url = $extractedData['thumbnail_img_path'];
+        if ($thumbnail_img_url) {
+            $extractedData['thumbnail_img_path'] = $downloadService->download(
+                $thumbnail_img_url,
+                'creator/' . $creator->instagram_user_pk . '/thumbnail'
+            );
+        }
+        if ($mediaType === ContentType::Photo) {
+            $media['file_path'] = $downloadService->download(
+                $media['instagram_url'],
+                'creator/' . $creator->instagram_user_pk . '/photo'
+            );
+            unset($media['instagram_url']);
+        } elseif ($mediaType === ContentType::Video) {
+            $media['file_path'] = $downloadService->download(
+                $media['instagram_url'],
+                'creator/' . $creator->instagram_user_pk . '/video'
+            );
+            unset($media['instagram_url']);
+        } else {
+            foreach ($media as $item) {
+                $item['file_path'] = $downloadService->download(
+                    $item['media']['instagram_url'],
+                    'creator/' . $creator->instagram_user_pk . '/carousel'
+                );
+                unset($item['media']['instagram_url']);
+            }
+        }
+        return new Content($extractedData);
     }
 }
