@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\ExternalServiceException;
 use GuzzleHttp\Client as GuzzleClient;
 use GuzzleHttp\Exception\GuzzleException;
 
@@ -34,7 +35,7 @@ class HikerApiService
         if ($statusCode == 200) {
             return json_decode($response->getBody()->getContents(), true);
         }
-        return null;
+        throw new ExternalServiceException("HikerAPI [status=$statusCode]");
     }
 
     /**
@@ -49,7 +50,7 @@ class HikerApiService
         if ($statusCode == 200) {
             return json_decode($response->getBody()->getContents(), true);
         }
-        return null;
+        throw new ExternalServiceException("HikerAPI [status=$statusCode]");
     }
 
     /**
@@ -66,6 +67,6 @@ class HikerApiService
         if ($statusCode == 200) {
             return json_decode($response->getBody()->getContents(), true);
         }
-        return null;
+        throw new ExternalServiceException("HikerAPI [status=$statusCode]");
     }
 }
