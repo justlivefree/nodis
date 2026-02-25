@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\User;
 
-use App\Exceptions\BadRequestException;
+use App\Exceptions\ExternalServiceException;
 use App\Exceptions\NotFoundException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\User\UserSearchRequest;
@@ -13,15 +13,18 @@ use App\Services\FileDownloadService;
 use App\Services\HikerApiService;
 use App\Utils\Mapper;
 use GuzzleHttp\Exception\GuzzleException;
+use Illuminate\Support\Facades\Auth;
+use Log;
 
 class UserSearchController extends Controller
 {
     public function __invoke(UserSearchRequest $request)
     {
         $query = $request->q;
-        $creator = Creator::whereInstagramUsername($query)->first();
+        $creator = Creator::whereInstagramUsername(strtolower($query))->first();
         if ($creator) {
-            return new UserListCreatorResource($creator)->additional(['is_exists' => true]);
+            $isExists = !is_null(Auth::user()->creators()->where('creators.id', $creator->id)->first());
+            return new UserListCreatorResource($creator)->jsonSerialize() + ['is_followed' => $isExists];
         }
         try {
             $hikerService = new HikerApiService();
@@ -46,9 +49,9 @@ class UserSearchController extends Controller
                 ProcessInitialCreatorContentLoad::dispatch($newCreator);
                 return new UserListCreatorResource($newCreator);
             }
-            throw new NotFoundException('User not found');
-        } catch (GuzzleException $ex) {
-            throw new BadRequestException('Bad search query');
+        } catch (ExternalServiceException|GuzzleException $ex) {
+            Log::error($ex->getMessage());
         }
+        throw new NotFoundException(__('messages.user-not-found'));
     }
 }

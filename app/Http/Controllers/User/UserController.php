@@ -26,7 +26,7 @@ class UserController extends Controller
             if (Hash::check($old_password, $user->password)) {
                 $user->password = Hash::make($new_password);
             } else {
-                throw new BadRequestException("Password is incorrect");
+                throw new BadRequestException(__('messages.incorrect-password'));
             }
         }
         if (!is_null($name) && $name !== $user->name) {

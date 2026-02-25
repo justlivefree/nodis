@@ -14,7 +14,7 @@ class Mapper
     {
         return new Creator([
             'instagram_user_pk' => $json['pk'],
-            'instagram_username' => $json['username'],
+            'instagram_username' => strtolower($json['username']),
             'instagram_full_name' => $json['full_name'],
             'instagram_is_private' => $json['is_private'],
             'instagram_is_verified' => $json['is_verified'],

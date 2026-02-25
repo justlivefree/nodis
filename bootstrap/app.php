@@ -1,5 +1,11 @@
 <?php
 
+use App\Exceptions\BadRequestException;
+use App\Exceptions\ExternalServiceException;
+use App\Exceptions\InvalidCredentialsException;
+use App\Exceptions\NotFoundException;
+use App\Http\Middleware\LogRequestIdMiddleware;
+use App\Http\Middleware\LocalizationMiddleware;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -15,7 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web();
+        $middleware->append(LogRequestIdMiddleware::class);
+        $middleware->append(LocalizationMiddleware::class);
         $middleware->removeFromGroup('web', [
             StartSession::class,
             ShareErrorsFromSession::class,
@@ -23,4 +30,12 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontReport(
+            [
+                BadRequestException::class,
+                ExternalServiceException::class,
+                InvalidCredentialsException::class,
+                NotFoundException::class
+            ]
+        );
     })->create();

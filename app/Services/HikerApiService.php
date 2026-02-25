@@ -31,11 +31,7 @@ class HikerApiService
         $response = $this->client->get('/v1/user/by/username', [
             'query' => ['username' => $username]
         ]);
-        $statusCode = $response->getStatusCode();
-        if ($statusCode == 200) {
-            return json_decode($response->getBody()->getContents(), true);
-        }
-        throw new ExternalServiceException("HikerAPI [status=$statusCode]");
+        return $this->getResponseData($response);
     }
 
     /**
@@ -46,11 +42,7 @@ class HikerApiService
         $response = $this->client->get('/v1/user/by/id', [
             'query' => ['id' => $userId]
         ]);
-        $statusCode = $response->getStatusCode();
-        if ($statusCode == 200) {
-            return json_decode($response->getBody()->getContents(), true);
-        }
-        throw new ExternalServiceException("HikerAPI [status=$statusCode]");
+        return $this->getResponseData($response);
     }
 
     /**
@@ -63,10 +55,20 @@ class HikerApiService
                     'user_id' => $userId
                 ] + (is_null($query) ? [] : ['end_cursor' => $query])
         ]);
+        return $this->getResponseData($response);
+    }
+
+    /**
+     * @throws GuzzleException
+     */
+    private function getResponseData($response): array|null
+    {
         $statusCode = $response->getStatusCode();
+        $responseData = json_decode($response->getBody()->getContents(), true);
         if ($statusCode == 200) {
-            return json_decode($response->getBody()->getContents(), true);
+            return $responseData;
         }
-        throw new ExternalServiceException("HikerAPI [status=$statusCode]");
+        $responseMessage = $responseData['error'];
+        throw new ExternalServiceException("HIKER_API_ERROR: status=$statusCode | response=$responseMessage");
     }
 }

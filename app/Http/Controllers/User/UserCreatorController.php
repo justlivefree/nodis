@@ -26,9 +26,9 @@ class UserCreatorController extends Controller
     {
         $creator = Creator::whereGuid($creatorGuid)->first();
         if ($creator) {
-            return new UserGetCreatorResource($creator);
+            return new UserGetCreatorResource($creator)->jsonSerialize();
         }
-        throw new NotFoundException('User not found');
+        throw new NotFoundException(__('messages.user-not-found'));
     }
 
     public function showContentList(string $creatorGuid)
@@ -44,7 +44,7 @@ class UserCreatorController extends Controller
                 'page_count' => $paginated->lastPage()
             ];
         }
-        throw new NotFoundException('User not found');
+        throw new NotFoundException(__('messages.user-not-found'));
     }
 
     public function showContent(string $contentGuid)
@@ -53,7 +53,7 @@ class UserCreatorController extends Controller
         if ($content) {
             return new UserGetContentResource($content);
         }
-        throw new NotFoundException('Content not found');
+        throw new NotFoundException(__('messages.content-not-found'));
     }
 
     public function store(UserAddCreatorRequest $request)
@@ -61,28 +61,30 @@ class UserCreatorController extends Controller
         $user = Auth::user();
         $creatorsCount = $user->creators_count;
         if ($creatorsCount >= 5) {
-            throw new BadRequestException("Max count of following creators exceeded");
+            throw new BadRequestException(__('messages.followings-count-exceeded'));
         }
         $creator = Creator::whereGuid($request->creator_id)->first();
-        if (!is_null($creator)) {
+        if ($creator) {
 
             if (!$user->creators()->where('creators.id', $creator->id)->exists()) {
                 $user->creators()->attach($creator->id);
                 return response()->noContent();
             }
-            throw new BadRequestException("Already followed");
+            throw new BadRequestException(__('messages.already-followed'));
         }
-        throw new BadRequestException("User not found");
+        throw new NotFoundException(__('messages.user-not-found'));
     }
 
     public function delete(string $creatorId)
     {
         $user = Auth::user();
+
         $creator = $user->creators()->where('creators.guid', $creatorId)->first();
+
         if (!is_null($creator)) {
             $user->creators()->detach($creator->id);
             return response()->noContent();
         }
-        throw new BadRequestException("User not found");
+        throw new BadRequestException(__('messages.user-not-found'));
     }
 }
